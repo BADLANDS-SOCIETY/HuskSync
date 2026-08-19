@@ -33,6 +33,7 @@ import net.william278.husksync.BukkitHuskSync;
 import net.william278.husksync.HuskSync;
 import net.william278.husksync.adapter.Adaptable;
 import net.william278.husksync.api.HuskSyncAPI;
+import net.william278.husksync.util.DataVersionSupplier;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
@@ -40,6 +41,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.logging.Level;
 
 import static net.william278.husksync.data.BukkitData.Items.Inventory.INVENTORY_SLOT_COUNT;
 import static net.william278.husksync.data.Data.Items.Inventory.HELD_ITEM_SLOT_TAG;
@@ -105,6 +107,7 @@ public class BukkitSerializer {
         @Override
         public BukkitData.Items.EnderChest deserialize(@NotNull String serialized, @NotNull Version dataMcVersion)
                 throws DeserializationException {
+
             final ItemStack[] items = getItems(NBT.parseNBT(serialized), dataMcVersion);
             return items == null ? BukkitData.Items.EnderChest.empty() : BukkitData.Items.EnderChest.adapt(items);
         }
@@ -142,12 +145,100 @@ public class BukkitSerializer {
                     continue;
                 }
                 try {
-                    itemStacks[i] = NBT.itemStackFromNBT(upgradeItemData(items.get(i), mcVersion));
+                    ReadWriteNBT itemNBT = upgradeItemData(items.get(i), mcVersion);
+                    if (mcVersion.toStringWithoutMetadata().equals("1.21.1") && getPlugin().getMinecraftVersion().toStringWithoutMetadata().equals("1.21.8")) {
+                        getPlugin().log(Level.INFO, "Detected old datas, fixing enchants...");
+
+                        ReadWriteNBT components = itemNBT.getCompound("components");
+
+                        if (components != null) {
+                            ReadWriteNBT enchants = components.resolveCompound("minecraft:enchantments");
+                            if (enchants != null) {
+                                for (String key : enchants.getKeys()) {
+                                    String newKey = getExcellentEnchantReplacement(key);
+                                    if (newKey == null) {
+                                        enchants.removeKey(key);
+                                    } else if (!newKey.equals(key)) {
+                                        int value = enchants.getInteger(key);
+                                        enchants.removeKey(key);
+                                        enchants.setInteger(newKey, value);
+                                    }
+                                }
+                            } else {
+                                getPlugin().log(Level.INFO, "enchants component not found !");
+                            }
+                        } else {
+                            getPlugin().log(Level.INFO, "components not found !");
+                        }
+
+                    }
+                    itemStacks[i] = NBT.itemStackFromNBT(itemNBT);
                 } catch (Throwable e) {
+                    // TODO DO CONVERSION TwT
+                    e.printStackTrace();
                     itemStacks[i] = new ItemStack(Material.AIR);
                 }
             }
             return itemStacks;
+        }
+        private String getExcellentEnchantReplacement(String key) {
+            return switch (key) {
+                case "minecraft:aquaman" -> "excellentenchants:water_breathing";
+                case "minecraft:bane_of_netherspawn" -> "excellentenchants:bane_of_netherspawn";
+                case "minecraft:bunny_hop" -> "excellentenchants:jumping";
+                case "minecraft:cold_steel" -> "excellentenchants:cold_steel";
+                case "minecraft:confusing_arrows" -> "excellentenchants:confusing_arrows";
+                case "minecraft:confusion" -> "excellentenchants:confusion";
+                case "minecraft:curse_of_breaking" -> "excellentenchants:curse_of_breaking";
+                case "minecraft:curse_of_death" -> "excellentenchants:curse_of_death";
+                case "minecraft:curse_of_drowned" -> "excellentenchants:curse_of_drowned";
+                case "minecraft:curse_of_fragility" -> "excellentenchants:curse_of_fragility";
+                case "minecraft:curse_of_mediocrity" -> "excellentenchants:curse_of_mediocrity";
+                case "minecraft:curse_of_misfortune" -> "excellentenchants:curse_of_misfortune";
+                case "minecraft:darkness_arrows" -> "excellentenchants:darkness_arrows";
+                case "minecraft:darkness_cloak" -> "excellentenchants:darkness_cloak";
+                case "minecraft:decapitator" -> "excellentenchants:decapitator";
+                case "minecraft:dragonfire_arrows" -> "excellentenchants:dragonfire_arrows";
+                case "minecraft:electrified_arrows" -> "excellentenchants:electrified_arrows";
+                case "minecraft:elemental_protection" -> "excellentenchants:elemental_protection";
+                case "minecraft:ender_bow" -> "excellentenchants:ender_bow";
+                case "minecraft:exhaust" -> "excellentenchants:exhaust";
+                case "minecraft:explosive_arrows" -> "excellentenchants:explosive_arrows";
+                case "minecraft:fire_shield" -> "excellentenchants:fire_shield";
+                case "minecraft:flame_walker" -> "excellentenchants:flame_walker";
+                case "minecraft:flare" -> "excellentenchants:flare";
+                case "minecraft:ghast" -> "excellentenchants:ghast";
+                case "minecraft:hardened" -> "excellentenchants:hardened";
+                case "minecraft:haste" -> "excellentenchants:haste";
+                case "minecraft:hover" -> "excellentenchants:hover";
+                case "minecraft:ice_aspect" -> "excellentenchants:ice_aspect";
+                case "minecraft:ice_shield" -> "excellentenchants:ice_shield";
+                case "minecraft:nimble" -> "excellentenchants:nimble";
+                case "minecraft:paralyze" -> "excellentenchants:paralyze";
+                case "minecraft:poisoned_arrows" -> "excellentenchants:poisoned_arrows";
+                case "minecraft:rage" -> "excellentenchants:rage";
+                case "minecraft:rebound" -> "excellentenchants:rebound";
+                case "minecraft:replanter" -> "excellentenchants:replanter";
+                case "minecraft:restore" -> "excellentenchants:restore";
+                case "minecraft:river_master" -> "excellentenchants:river_master";
+                case "minecraft:rocket" -> "excellentenchants:rocket";
+                case "minecraft:saturation" -> "excellentenchants:saturation";
+                case "minecraft:seasoned_angler" -> "excellentenchants:seasoned_angler";
+                case "minecraft:self_destruction" -> "excellentenchants:kamikadze";
+                case "minecraft:smelter" -> "excellentenchants:smelter";
+                case "minecraft:sniper" -> "excellentenchants:sniper";
+                case "minecraft:stopping_force" -> "excellentenchants:stopping_force";
+                case "minecraft:surprise" -> null;
+                case "minecraft:telekinesis" -> "excellentenchants:telekinesis";
+                case "minecraft:thunder" -> "excellentenchants:thunder";
+                case "minecraft:tunnel" -> "excellentenchants:tunnel";
+                case "minecraft:vampire" -> "excellentenchants:vampire";
+                case "minecraft:vampiric_arrows" -> "excellentenchants:vampiric_arrows";
+                case "minecraft:venom" -> "excellentenchants:venom";
+                case "minecraft:wither" -> "excellentenchants:wither";
+                case "minecraft:withered_arrows" -> "excellentenchants:withered_arrows";
+                default -> key;
+            };
         }
 
         @NotNull

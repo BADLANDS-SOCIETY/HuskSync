@@ -83,6 +83,8 @@ public interface DataAdapter {
      * @return The {@link Adaptable}
      * @throws AdaptionException If an error occurred during adaptation.
      */
+
+    // TODO HERE !
     <A extends Adaptable> A fromBytes(@NotNull byte[] data, @NotNull Class<A> type) throws AdaptionException;
 
     /**
