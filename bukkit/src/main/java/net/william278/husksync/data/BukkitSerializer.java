@@ -187,6 +187,21 @@ public class BukkitSerializer {
                 }
 
 
+                ReadWriteNBT enchantsBook = components.resolveCompound("minecraft:stored_enchantments");
+                if (enchantsBook != null) {
+                    for (String key : enchantsBook.getKeys()) {
+                        String newKey = getExcellentEnchantReplacement(key);
+                        if (newKey == null) {
+                            enchantsBook.removeKey(key);
+                        } else if (!newKey.equals(key)) {
+                            int value = enchantsBook.getInteger(key);
+                            enchantsBook.removeKey(key);
+                            enchantsBook.setInteger(newKey, value);
+                        }
+                    }
+                } else {
+                    getPlugin().log(Level.INFO, "enchants component not found !");
+                }
 
                 ReadWriteNBT enchants = components.resolveCompound("minecraft:enchantments");
                 if (enchants != null) {
