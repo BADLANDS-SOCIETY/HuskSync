@@ -148,28 +148,7 @@ public class BukkitSerializer {
                     ReadWriteNBT itemNBT = upgradeItemData(items.get(i), mcVersion);
                     if (mcVersion.toStringWithoutMetadata().equals("1.21.1") && getPlugin().getMinecraftVersion().toStringWithoutMetadata().equals("1.21.8")) {
                         getPlugin().log(Level.INFO, "Detected old datas, fixing enchants...");
-
-                        ReadWriteNBT components = itemNBT.getCompound("components");
-
-                        if (components != null) {
-                            ReadWriteNBT enchants = components.resolveCompound("minecraft:enchantments");
-                            if (enchants != null) {
-                                for (String key : enchants.getKeys()) {
-                                    String newKey = getExcellentEnchantReplacement(key);
-                                    if (newKey == null) {
-                                        enchants.removeKey(key);
-                                    } else if (!newKey.equals(key)) {
-                                        int value = enchants.getInteger(key);
-                                        enchants.removeKey(key);
-                                        enchants.setInteger(newKey, value);
-                                    }
-                                }
-                            } else {
-                                getPlugin().log(Level.INFO, "enchants component not found !");
-                            }
-                        } else {
-                            getPlugin().log(Level.INFO, "components not found !");
-                        }
+                        processItem(itemNBT);
 
                     }
                     itemStacks[i] = NBT.itemStackFromNBT(itemNBT);
@@ -181,9 +160,64 @@ public class BukkitSerializer {
             }
             return itemStacks;
         }
+
+        private void processItem(ReadWriteNBT item) {
+            ReadWriteNBT components = item.getCompound("components");
+
+            if (components != null) {
+
+
+                // Shulker box
+                ReadWriteNBTCompoundList container = components.getCompoundList("minecraft:container");
+                if (container != null) {
+                    for (ReadWriteNBT items : container) {
+                        ReadWriteNBT itemInContainer = items.getCompound("item");
+                        if (itemInContainer != null)
+                            processItem(itemInContainer);
+                    }
+                }
+
+
+                // bundle
+                ReadWriteNBTCompoundList bundle = components.getCompoundList("minecraft:bundle_contents");
+                if (bundle != null) {
+                    for (ReadWriteNBT itemInBundle : bundle) {
+                        processItem(itemInBundle);
+                    }
+                }
+
+
+
+                ReadWriteNBT enchants = components.resolveCompound("minecraft:enchantments");
+                if (enchants != null) {
+                    for (String key : enchants.getKeys()) {
+                        String newKey = getExcellentEnchantReplacement(key);
+                        if (newKey == null) {
+                            enchants.removeKey(key);
+                        } else if (!newKey.equals(key)) {
+                            int value = enchants.getInteger(key);
+                            enchants.removeKey(key);
+                            enchants.setInteger(newKey, value);
+                        }
+                    }
+                } else {
+                    getPlugin().log(Level.INFO, "enchants component not found !");
+                }
+            } else {
+                getPlugin().log(Level.INFO, "components not found !");
+            }
+
+        }
+
+
+
+
+
         private String getExcellentEnchantReplacement(String key) {
             return switch (key) {
                 case "minecraft:aquaman" -> "excellentenchants:water_breathing";
+                case "minecraft:soulbound" -> "excellentenchants:soulbound";
+                case "minecraft:night_vision" -> "excellentenchants:night_vision";
                 case "minecraft:bane_of_netherspawn" -> "excellentenchants:bane_of_netherspawn";
                 case "minecraft:bunny_hop" -> "excellentenchants:jumping";
                 case "minecraft:cold_steel" -> "excellentenchants:cold_steel";
