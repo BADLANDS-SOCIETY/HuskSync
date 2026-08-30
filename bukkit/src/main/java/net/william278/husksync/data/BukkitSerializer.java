@@ -186,7 +186,7 @@ public class BukkitSerializer {
                     }
                 }
 
-
+                // Enchanted books
                 ReadWriteNBT enchantsBook = components.resolveCompound("minecraft:stored_enchantments");
                 if (enchantsBook != null) {
                     for (String key : enchantsBook.getKeys()) {
